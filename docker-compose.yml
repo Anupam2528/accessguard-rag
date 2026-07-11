@@ -74,6 +74,24 @@ services:
       retries: 12
       start_period: 30s
 
+  localstack:
+    image: localstack/localstack:4
+    container_name: accessguard-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3
+    volumes:
+      # Creates the accessguard-documents bucket once S3 is ready, so the
+      # stack comes up with a usable bucket and no manual step.
+      - ./scripts/localstack-init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -Eq '\"s3\": ?\"(running|available)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
 volumes:
   postgres-data:
   opensearch-data:

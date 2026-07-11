@@ -25,6 +25,8 @@
 
     <!-- Modules are added as their build-plan week begins; see access-controlled-rag-build-plan.md -->
     <modules>
+        <module>platform-events</module>
         <module>identity-service</module>
+        <module>ingestion-service</module>
     </modules>
 </project>

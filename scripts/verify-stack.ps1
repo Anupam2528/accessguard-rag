@@ -53,6 +53,15 @@ Step "Kafka topic create/list/delete round trip" {
     if ($LASTEXITCODE -ne 0) { throw "topic deletion failed" }
 }
 
+Step "LocalStack S3 put/get/delete round trip" {
+    docker compose exec -T localstack sh -c "echo stack-verify | awslocal s3 cp - s3://accessguard-documents/stack-verify.txt"
+    if ($LASTEXITCODE -ne 0) { throw "S3 put failed - is the accessguard-documents bucket missing?" }
+    $content = docker compose exec -T localstack awslocal s3 cp s3://accessguard-documents/stack-verify.txt -
+    if ($LASTEXITCODE -ne 0 -or "$content".Trim() -ne "stack-verify") { throw "S3 get returned unexpected content: $content" }
+    docker compose exec -T localstack awslocal s3 rm s3://accessguard-documents/stack-verify.txt
+    if ($LASTEXITCODE -ne 0) { throw "S3 delete failed" }
+}
+
 Step "OpenSearch cluster health green/yellow" {
     $health = Invoke-RestMethod -Uri "http://localhost:9200/_cluster/health" -TimeoutSec 10
     if ($health.status -notin @("green", "yellow")) { throw "cluster status is '$($health.status)'" }
