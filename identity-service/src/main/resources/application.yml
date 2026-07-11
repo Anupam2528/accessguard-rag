@@ -2,6 +2,25 @@ spring:
   application:
     name: identity-service
 
+  datasource:
+    # Local docker-compose stack; overridden per environment.
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  flyway:
+    # Each service owns its data in a dedicated Postgres schema.
+    default-schema: identity
+
+  jpa:
+    # Flyway owns the schema; Hibernate only checks the mapping against it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: identity
+
 server:
   port: 8081
 
