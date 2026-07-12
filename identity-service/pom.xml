@@ -54,6 +54,13 @@
             <groupId>org.springframework.kafka</groupId>
             <artifactId>spring-kafka</artifactId>
         </dependency>
+        <dependency>
+            <!-- Brings nimbus-jose-jwt (Boot-managed, matching the resource
+                 server side) to sign the dev JWTs this service issues in
+                 place of a real IdP -->
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: retrieval-service
+
+  datasource:
+    # Read-only toward the identity schema: principal-set resolution
+    # (self + current groups) happens fresh on every query.
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  kafka:
+    # Local docker-compose broker (HOST listener); overridden per environment.
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+accessguard:
+  auth:
+    # Must match identity-service's signing key. Local development only -
+    # real environments swap this for the IdP's JWKS endpoint.
+    secret: accessguard-local-dev-secret-rotate-me-0123456789
+  opensearch:
+    endpoint: http://localhost:9200
+    index: document-chunks
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

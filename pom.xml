@@ -30,5 +30,6 @@
         <module>ingestion-service</module>
         <module>chunking-embedding-service</module>
         <module>permission-sync-service</module>
+        <module>retrieval-service</module>
     </modules>
 </project>

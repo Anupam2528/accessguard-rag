@@ -28,6 +28,13 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
 
+accessguard:
+  auth:
+    # HS256 dev signing key, shared with retrieval-service. Local development
+    # only - real environments inject a secret (or swap to an IdP's JWKS).
+    secret: accessguard-local-dev-secret-rotate-me-0123456789
+    token-ttl: PT1H
+
 server:
   port: 8081
 
