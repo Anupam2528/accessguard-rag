@@ -28,5 +28,6 @@
         <module>platform-events</module>
         <module>identity-service</module>
         <module>ingestion-service</module>
+        <module>chunking-embedding-service</module>
     </modules>
 </project>

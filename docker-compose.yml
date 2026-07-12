@@ -81,10 +81,15 @@ services:
       - "4566:4566"
     environment:
       SERVICES: s3
+      # Real S3 doesn't lose objects on restart; neither should local dev.
+      # Without this, a reboot leaves documents rows pointing at vanished
+      # objects (discovered the hard way).
+      PERSISTENCE: 1
     volumes:
       # Creates the accessguard-documents bucket once S3 is ready, so the
       # stack comes up with a usable bucket and no manual step.
       - ./scripts/localstack-init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+      - localstack-data:/var/lib/localstack
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -Eq '\"s3\": ?\"(running|available)\"'"]
       interval: 10s
@@ -95,3 +100,4 @@ services:
 volumes:
   postgres-data:
   opensearch-data:
+  localstack-data:
