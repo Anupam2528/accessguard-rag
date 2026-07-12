@@ -61,9 +61,12 @@ deterministic and dependency-free.
   improvement (plan doc §1.3, stretch goal Week 7).
 - **DOCX extraction is stubbed**: uploads are accepted, but extraction fails
   the document with a clear reason rather than pulling in Apache POI now.
-- **ACL metadata = owner only**: `allowed_principal_ids` is populated from the
-  document owner; explicit grants and denies arrive with Week 3's Permission
-  Sync Service.
+- **Initial ACL = owner + grants existing at embed time**: read directly from
+  identity's `document_permissions`. Group grants stay unexpanded (the group
+  id, not its members) — membership is resolved at query time so it can never
+  go stale in the index. Every permission change after embed is the
+  Permission Sync Service's responsibility; the small grant-during-embed race
+  window is backstopped by Week 5's reconciliation job.
 - **Retry then fail, no DLQ**: Bedrock calls retry 3 times with exponential
   backoff, then the document is marked FAILED and the consumer moves on. The
   dead-letter topic pattern is Week 5 scope.

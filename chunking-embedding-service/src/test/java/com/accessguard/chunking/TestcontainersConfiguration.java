@@ -76,6 +76,20 @@ public class TestcontainersConfiguration {
             } catch (NoSuchBucketException e) {
                 s3Client.createBucket(CreateBucketRequest.builder().bucket(s3Properties.bucket()).build());
             }
+            jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS identity");
+            // Mirror of identity-service's V2 migration, minus the principals
+            // FK: these tests seed permission rows directly and never need
+            // principal records.
+            jdbcTemplate.execute("""
+                    CREATE TABLE IF NOT EXISTS identity.document_permissions (
+                        id           uuid PRIMARY KEY,
+                        document_id  uuid NOT NULL,
+                        principal_id uuid NOT NULL,
+                        access_level text NOT NULL CHECK (access_level IN ('READ', 'DENY')),
+                        granted_at   timestamptz NOT NULL,
+                        CONSTRAINT uq_document_permissions_doc_principal UNIQUE (document_id, principal_id)
+                    )
+                    """);
             jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS documents");
             jdbcTemplate.execute("""
                     CREATE TABLE IF NOT EXISTS documents.documents (

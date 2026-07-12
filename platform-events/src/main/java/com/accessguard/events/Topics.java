@@ -13,6 +13,20 @@ public final class Topics {
     /** Produced by chunking-embedding-service. Key: document id. No consumer yet (future notification service). */
     public static final String DOCUMENT_EMBEDDED = "document.embedded";
 
+    /** Produced by identity-service on grant/revoke, consumed by permission-sync-service. Key: document id. */
+    public static final String PERMISSION_CHANGED = "permission.changed";
+
+    /** Produced by permission-sync-service after ACL metadata is rewritten. Key: document id. Audit Service consumes in Week 5. */
+    public static final String PERMISSION_SYNC_COMPLETED = "permission.sync.completed";
+
+    /**
+     * Produced by permission-sync-service when a sync exhausts its retries.
+     * Key: document id. A message here means the vector store may hold STALE
+     * ACLs - a security condition, not a routine error. Never ignored:
+     * Week 5's Audit Service consumes it and it feeds manual replay tooling.
+     */
+    public static final String PERMISSION_SYNC_DLQ = "permission.sync.dlq";
+
     private Topics() {
     }
 }

@@ -1,5 +1,7 @@
 package com.accessguard.chunking.pipeline;
 
+import com.accessguard.chunking.acl.InitialAcl;
+import com.accessguard.chunking.acl.InitialAclService;
 import com.accessguard.chunking.events.DocumentEmbeddedPublisher;
 import com.accessguard.chunking.index.ChunkIndexService;
 import com.accessguard.chunking.status.DocumentStatusRepository;
@@ -25,6 +27,7 @@ public class DocumentProcessingService {
     private final TextExtractor textExtractor;
     private final TextChunker textChunker;
     private final EmbeddingService embeddingService;
+    private final InitialAclService initialAclService;
     private final ChunkIndexService chunkIndexService;
     private final DocumentEmbeddedPublisher embeddedPublisher;
 
@@ -33,6 +36,7 @@ public class DocumentProcessingService {
                                      TextExtractor textExtractor,
                                      TextChunker textChunker,
                                      EmbeddingService embeddingService,
+                                     InitialAclService initialAclService,
                                      ChunkIndexService chunkIndexService,
                                      DocumentEmbeddedPublisher embeddedPublisher) {
         this.statusRepository = statusRepository;
@@ -40,6 +44,7 @@ public class DocumentProcessingService {
         this.textExtractor = textExtractor;
         this.textChunker = textChunker;
         this.embeddingService = embeddingService;
+        this.initialAclService = initialAclService;
         this.chunkIndexService = chunkIndexService;
         this.embeddedPublisher = embeddedPublisher;
     }
@@ -59,7 +64,8 @@ public class DocumentProcessingService {
                 throw new TextExtractionException("Document contains no extractable text");
             }
             List<float[]> embeddings = embeddingService.embedAll(chunks);
-            chunkIndexService.reindexDocument(event, chunks, embeddings);
+            InitialAcl acl = initialAclService.resolve(event.documentId(), event.ownerPrincipalId());
+            chunkIndexService.reindexDocument(event, chunks, embeddings, acl);
             statusRepository.markEmbedded(event.documentId());
             embeddedPublisher.publish(event, chunks.size());
             log.info("Document {} embedded as {} chunks", event.documentId(), chunks.size());

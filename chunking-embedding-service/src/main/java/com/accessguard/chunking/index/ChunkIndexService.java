@@ -1,5 +1,6 @@
 package com.accessguard.chunking.index;
 
+import com.accessguard.chunking.acl.InitialAcl;
 import com.accessguard.events.DocumentUploadedEvent;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.FieldValue;
@@ -31,10 +32,11 @@ public class ChunkIndexService {
      * chunks from a previous, longer version of the document are removed
      * before the new set is written.
      *
-     * ACL metadata for Week 2 is owner-only; Week 3's Permission Sync Service
-     * takes over these fields for grants and denies.
+     * The initial ACL covers grants existing at embed time; every later
+     * change is the Permission Sync Service's job.
      */
-    public void reindexDocument(DocumentUploadedEvent event, List<String> chunks, List<float[]> embeddings) {
+    public void reindexDocument(DocumentUploadedEvent event, List<String> chunks, List<float[]> embeddings,
+                                InitialAcl acl) {
         try {
             deleteExistingChunks(event.documentId());
 
@@ -47,8 +49,8 @@ public class ChunkIndexService {
                         event.tenantId().toString(),
                         chunks.get(i),
                         embeddings.get(i),
-                        List.of(event.ownerPrincipalId().toString()),
-                        List.of(),
+                        acl.allowedPrincipalIds(),
+                        acl.deniedPrincipalIds(),
                         event.title(),
                         i);
                 bulk.operations(op -> op.index(idx -> idx

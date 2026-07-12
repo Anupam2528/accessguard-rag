@@ -105,6 +105,39 @@ class ChunkingPipelineIntegrationTest {
     }
 
     @Test
+    void initialAclIncludesGrantsAndDeniesExistingAtEmbedTime() throws Exception {
+        UUID tenantId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        UUID aliceId = UUID.randomUUID();
+        UUID groupId = UUID.randomUUID();
+        UUID bobId = UUID.randomUUID();
+        UUID documentId = UUID.randomUUID();
+
+        // Grants registered before the document is embedded (upload-time ACL).
+        seedPermission(documentId, aliceId, "READ");
+        seedPermission(documentId, groupId, "READ");
+        seedPermission(documentId, bobId, "DENY");
+
+        String s3Key = "%s/%s/acl-doc.txt".formatted(tenantId, documentId);
+        insertDocumentRow(documentId, tenantId, ownerId, s3Key, "acl-doc.txt");
+        s3Client.putObject(PutObjectRequest.builder()
+                        .bucket(s3Properties.bucket()).key(s3Key).contentType("text/plain").build(),
+                RequestBody.fromBytes("initial acl coverage".getBytes(StandardCharsets.UTF_8)));
+        kafkaTemplate.send(Topics.DOCUMENT_UPLOADED, documentId.toString(),
+                uploadedEvent(documentId, tenantId, ownerId, s3Key, "acl-doc.txt", "text/plain")).get();
+
+        awaitStatus(documentId, "EMBEDDED");
+
+        assertThat(searchChunks(documentId)).isNotEmpty().allSatisfy(chunk -> {
+            // Owner + READ grantees; the group id stays unexpanded (option B:
+            // membership resolves at query time, never cached in the index).
+            assertThat(chunk.allowedPrincipalIds()).containsExactlyInAnyOrder(
+                    ownerId.toString(), aliceId.toString(), groupId.toString());
+            assertThat(chunk.deniedPrincipalIds()).containsExactly(bobId.toString());
+        });
+    }
+
+    @Test
     void indexMappingMatchesThePlanDoc() throws Exception {
         Map<String, Property> properties = openSearchClient.indices()
                 .getMapping(m -> m.index(INDEX_NAME))
@@ -207,6 +240,13 @@ class ChunkingPipelineIntegrationTest {
     private DocumentUploadedEvent uploadedEvent(UUID documentId, UUID tenantId, UUID ownerId,
                                                 String s3Key, String title, String contentType) {
         return new DocumentUploadedEvent(documentId, tenantId, ownerId, s3Key, title, contentType, Instant.now());
+    }
+
+    private void seedPermission(UUID documentId, UUID principalId, String accessLevel) {
+        jdbcTemplate.update("""
+                INSERT INTO identity.document_permissions (id, document_id, principal_id, access_level, granted_at)
+                VALUES (?, ?, ?, ?, now())
+                """, UUID.randomUUID(), documentId, principalId, accessLevel);
     }
 
     private void insertDocumentRow(UUID documentId, UUID tenantId, UUID ownerId, String s3Key, String title) {
