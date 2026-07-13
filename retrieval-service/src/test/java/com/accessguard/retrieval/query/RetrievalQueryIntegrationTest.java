@@ -2,6 +2,7 @@ package com.accessguard.retrieval.query;
 
 import com.accessguard.events.QueryAuditEvent;
 import com.accessguard.events.Topics;
+import com.accessguard.retrieval.StubChatModel;
 import com.accessguard.retrieval.StubEmbeddingModel;
 import com.accessguard.retrieval.TestTokens;
 import com.accessguard.retrieval.TestcontainersConfiguration;
@@ -158,6 +159,30 @@ class RetrievalQueryIntegrationTest {
                     e -> alice.equals(e.principalId()) && !e.answered(),
                     Duration.ofSeconds(30));
             assertThat(afterRevoke.retrievedDocumentIds()).isEmpty();
+        }
+    }
+
+    @Test
+    void generationFailureStillPublishesQueryAuditEvent() throws Exception {
+        UUID tenantId = seedTenant();
+        UUID alice = seedPrincipal(tenantId, "USER");
+        UUID doc = UUID.randomUUID();
+        seedChunks(doc, tenantId, "Failure Trigger Doc", 2, List.of(alice), List.of());
+
+        try (Consumer<String, QueryAuditEvent> auditConsumer =
+                     newConsumer(QueryAuditEvent.class, Topics.QUERY_AUDIT)) {
+
+            ResponseEntity<JsonNode> response = query(tenantId, alice, StubChatModel.FAILURE_TRIGGER);
+            assertThat(response.getStatusCode().is5xxServerError()).isTrue();
+
+            // Retrieval succeeded before generation failed - the audit record
+            // must still reflect that, not silently disappear because a
+            // Bedrock/Claude failure happened after the fact.
+            QueryAuditEvent event = awaitEvent(auditConsumer,
+                    e -> alice.equals(e.principalId()) && e.retrievedDocumentIds().contains(doc),
+                    Duration.ofSeconds(30));
+            assertThat(event.tenantId()).isEqualTo(tenantId);
+            assertThat(event.answered()).isTrue();
         }
     }
 

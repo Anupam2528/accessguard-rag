@@ -48,9 +48,16 @@ class QueryController {
         // against the same fresh database state, so they always agree.
         List<UUID> principalSet = principalSetResolver.resolve(context);
         List<ScoredChunk> chunks = queryService.retrieve(context, request.question());
-        GroundedAnswer answer = answerService.answer(request.question(), chunks);
 
+        // Published from retrieval facts alone, before generation: who asked,
+        // their resolved principal set, and what was retrieved are already
+        // true at this point, regardless of what happens next. A Claude/
+        // Bedrock failure below must never silently drop the audit record -
+        // the audit trail is exactly the thing a security review points to,
+        // and it can't have a blind spot on the one path most likely to fail.
         auditPublisher.publish(context, principalSet, request.question(), chunks, !chunks.isEmpty());
+
+        GroundedAnswer answer = answerService.answer(request.question(), chunks);
 
         List<CitationResponse> citations = answer.citations().stream()
                 .map(CitationResponse::from)
