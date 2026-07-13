@@ -43,6 +43,12 @@ accessguard:
     endpoint: http://localhost:4566
   opensearch:
     endpoint: http://localhost:9200
+    # NONE: local self-managed OpenSearch, unauthenticated. Activate the
+    # "serverless" Spring profile (application-serverless.yml) to point this
+    # at OpenSearch Serverless instead - see DEPLOYMENT.md. No code change
+    # either way.
+    auth-mode: NONE
+    knn-engine: lucene
   embedding:
     model: amazon.titan-embed-text-v2:0
     # Must be a region where this account has Bedrock model access AND

@@ -24,6 +24,11 @@ accessguard:
   opensearch:
     endpoint: http://localhost:9200
     index: document-chunks
+    # NONE: local self-managed OpenSearch, unauthenticated. Activate the
+    # "serverless" Spring profile (application-serverless.yml) to point this
+    # at OpenSearch Serverless instead - see DEPLOYMENT.md. No code change
+    # either way.
+    auth-mode: NONE
   retrieval:
     top-k: 5
   embedding:

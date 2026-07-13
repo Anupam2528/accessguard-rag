@@ -94,6 +94,16 @@
             <artifactId>httpclient5</artifactId>
         </dependency>
         <dependency>
+            <!-- Credentials + request signing for the AWS_SIGV4 OpenSearch auth mode -->
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>auth</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Async HTTP client opensearch-java's AwsSdk2Transport signs requests through -->
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>netty-nio-client</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>

@@ -19,6 +19,21 @@
         <opensearch-testcontainers.version>2.1.4</opensearch-testcontainers.version>
     </properties>
 
+    <dependencyManagement>
+        <dependencies>
+            <!-- SigV4-signing the OpenSearch Serverless client (Week 6 cutover)
+                 needs AWS SDK v2; imported so its artifacts resolve to one
+                 consistent version, matching the other services. -->
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>2.47.5</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <dependency>
             <groupId>com.accessguard</groupId>
@@ -60,6 +75,16 @@
             <!-- opensearch-java's httpclient5 transport marks this optional -->
             <groupId>org.apache.httpcomponents.client5</groupId>
             <artifactId>httpclient5</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Credentials + request signing for the AWS_SIGV4 OpenSearch auth mode -->
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>auth</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Async HTTP client opensearch-java's AwsSdk2Transport signs requests through -->
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>netty-nio-client</artifactId>
         </dependency>
 
         <dependency>

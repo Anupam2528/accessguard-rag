@@ -1,5 +1,6 @@
 package com.accessguard.chunking.index;
 
+import com.accessguard.chunking.config.OpenSearchProperties;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,9 +28,11 @@ public class IndexInitializer implements InitializingBean {
     private static final Logger log = LoggerFactory.getLogger(IndexInitializer.class);
 
     private final OpenSearchClient client;
+    private final OpenSearchProperties properties;
 
-    public IndexInitializer(OpenSearchClient client) {
+    public IndexInitializer(OpenSearchClient client, OpenSearchProperties properties) {
         this.client = client;
+        this.properties = properties;
     }
 
     @Override
@@ -50,11 +53,15 @@ public class IndexInitializer implements InitializingBean {
                                 .dimension(EMBEDDING_DIMENSION)
                                 .method(method -> method
                                         .name("hnsw")
-                                        // Titan v2 vectors are normalized; cosine
-                                        // similarity is supported by the lucene engine
-                                        // (nmslib is deprecated, faiss lacks cosinesimil).
+                                        // Titan v2 vectors are normalized; cosinesimil is
+                                        // supported by both engines this project uses:
+                                        // "lucene" locally, "faiss" on OpenSearch Serverless
+                                        // (Serverless vector-search collections don't support
+                                        // the lucene engine at all - only faiss+hnsw). faiss
+                                        // re-normalizes to unit length under cosinesimil,
+                                        // which is a no-op on already-normalized Titan vectors.
                                         .spaceType("cosinesimil")
-                                        .engine("lucene"))))
+                                        .engine(properties.knnEngine()))))
                         .properties("allowed_principal_ids", p -> p.keyword(k -> k))
                         .properties("denied_principal_ids", p -> p.keyword(k -> k))
                         .properties("source_doc_title", p -> p.text(t -> t))
