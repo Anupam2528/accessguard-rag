@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccessGuard RAG</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark">AccessGuard</span>
+    <span class="brand-sub">RAG</span>
+  </div>
+  <div class="identity-switcher">
+    <label for="userSelect">Acting as</label>
+    <select id="userSelect"></select>
+    <span id="statusDot" class="status-dot" title="Not connected"></span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="ask">Ask</button>
+  <button class="tab-btn" data-tab="documents">Documents &amp; Permissions</button>
+  <button class="tab-btn" data-tab="audit">Audit</button>
+</nav>
+
+<main>
+
+  <!-- ASK -->
+  <section id="tab-ask" class="tab-panel active">
+    <div class="panel-card">
+      <div class="acting-as-badge" id="askActingAs">Asking as: —</div>
+      <form id="askForm" class="ask-form">
+        <input type="text" id="questionInput" placeholder="Ask a question about your tenant's documents…" autocomplete="off" required>
+        <button type="submit" id="askButton">Ask</button>
+      </form>
+      <div id="askError" class="error-box hidden"></div>
+      <div id="askResult" class="ask-result hidden">
+        <h3>Answer</h3>
+        <p id="answerText"></p>
+        <h3>Citations</h3>
+        <ul id="citationsList" class="citations-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCUMENTS & PERMISSIONS -->
+  <section id="tab-documents" class="tab-panel">
+    <div class="two-column">
+      <div class="panel-card document-list-card">
+        <div class="panel-card-header">
+          <h3>Documents</h3>
+          <button class="link-btn" id="refreshDocumentsBtn">Refresh</button>
+        </div>
+        <ul id="documentList" class="document-list"></ul>
+      </div>
+      <div class="panel-card document-detail-card">
+        <div id="documentDetailEmpty" class="empty-state">Select a document to view and manage its permissions.</div>
+        <div id="documentDetail" class="hidden">
+          <div class="panel-card-header">
+            <h3 id="documentTitle"></h3>
+            <span id="documentStatus" class="status-pill"></span>
+          </div>
+          <p class="muted" id="documentOwner"></p>
+          <table class="permissions-table">
+            <thead>
+              <tr><th>Principal</th><th>Access</th><th>Granted</th><th></th></tr>
+            </thead>
+            <tbody id="permissionsTableBody"></tbody>
+          </table>
+          <div class="grant-form">
+            <h4>Grant a permission</h4>
+            <select id="grantPrincipalSelect"></select>
+            <select id="grantAccessLevelSelect">
+              <option value="READ">READ</option>
+              <option value="DENY">DENY</option>
+            </select>
+            <button id="grantButton">Grant</button>
+          </div>
+          <div id="documentActionError" class="error-box hidden"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIT -->
+  <section id="tab-audit" class="tab-panel">
+    <div class="two-column">
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h3>My Query History</h3>
+          <button class="link-btn" id="refreshMyQueriesBtn">Refresh</button>
+        </div>
+        <p class="muted" id="myQueriesActingAs"></p>
+        <table class="audit-table">
+          <thead>
+            <tr><th>Question</th><th>Retrieved</th><th>Answered</th><th>When</th></tr>
+          </thead>
+          <tbody id="myQueriesTableBody"></tbody>
+        </table>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h3>Document History</h3>
+        </div>
+        <select id="historyDocumentSelect"></select>
+        <table class="audit-table">
+          <thead>
+            <tr><th>Principal</th><th>Change</th><th>Access</th><th>When</th></tr>
+          </thead>
+          <tbody id="documentHistoryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
