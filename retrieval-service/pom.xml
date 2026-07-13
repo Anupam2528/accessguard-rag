@@ -15,9 +15,31 @@
     <description>Permission-enforced RAG queries: pre-filtered k-NN retrieval + grounded generation</description>
 
     <properties>
+        <spring-ai.version>1.1.8</spring-ai.version>
         <opensearch-java.version>2.26.0</opensearch-java.version>
         <opensearch-testcontainers.version>2.1.4</opensearch-testcontainers.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Imported before spring-ai-bom so every AWS SDK artifact
+                 resolves to one consistent SDK version. -->
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>2.47.5</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -54,6 +76,10 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bedrock</artifactId>
         </dependency>
         <dependency>
             <groupId>org.opensearch.client</groupId>
