@@ -27,6 +27,9 @@ public final class Topics {
      */
     public static final String PERMISSION_SYNC_DLQ = "permission.sync.dlq";
 
+    /** Produced by retrieval-service on every query. Key: principal id. Audit Service consumes in Week 5. */
+    public static final String QUERY_AUDIT = "query.audit";
+
     private Topics() {
     }
 }

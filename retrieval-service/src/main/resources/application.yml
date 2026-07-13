@@ -24,6 +24,18 @@ accessguard:
   opensearch:
     endpoint: http://localhost:9200
     index: document-chunks
+  retrieval:
+    top-k: 5
+  embedding:
+    model: amazon.titan-embed-text-v2:0
+    # Must be a region where this account has Bedrock model access AND
+    # non-zero on-demand quota for the model.
+    region: ap-south-1
+  generation:
+    # Newer Claude models are typically INFERENCE_PROFILE-only on Bedrock -
+    # use the profile id, not the bare model id.
+    model: global.anthropic.claude-sonnet-5
+    region: ap-south-1
 
 server:
   port: 8085

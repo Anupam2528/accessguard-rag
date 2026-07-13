@@ -2,6 +2,7 @@ package com.accessguard.retrieval;
 
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.testcontainers.OpensearchContainer;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -50,6 +51,13 @@ public class TestcontainersConfiguration {
     @Primary
     EmbeddingModel stubEmbeddingModel() {
         return new StubEmbeddingModel();
+    }
+
+    /** Never calls real Bedrock Claude in the automated suite. */
+    @Bean
+    @Primary
+    ChatModel stubChatModel() {
+        return new StubChatModel();
     }
 
     @Bean

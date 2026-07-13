@@ -143,7 +143,9 @@ class RetrievalQueryIntegrationTest {
 
         ResponseEntity<JsonNode> response = query(tenantId, alice, "big document");
 
-        assertThat(response.getBody().get("retrievedChunks")).hasSize(5);
+        // citations carry one entry per retrieved chunk, so this still proves
+        // the k-NN retrieval (not just the citation list) is capped at topK.
+        assertThat(response.getBody().get("citations")).hasSize(5);
     }
 
     @Test
@@ -179,11 +181,17 @@ class RetrievalQueryIntegrationTest {
         return new HttpEntity<>(body, headers);
     }
 
+    /**
+     * Reads document coverage from "citations" rather than raw retrieved
+     * chunks: AnswerService builds exactly one citation per retrieved chunk
+     * (see GroundingPromptBuilder.buildCitations), so citation document ids
+     * are the retrieval result, one layer up through generation.
+     */
     private List<UUID> retrievedDocumentIds(ResponseEntity<JsonNode> response) {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         List<UUID> ids = new ArrayList<>();
-        response.getBody().get("retrievedChunks")
-                .forEach(chunk -> ids.add(UUID.fromString(chunk.get("documentId").asText())));
+        response.getBody().get("citations")
+                .forEach(citation -> ids.add(UUID.fromString(citation.get("documentId").asText())));
         return ids.stream().distinct().toList();
     }
 
