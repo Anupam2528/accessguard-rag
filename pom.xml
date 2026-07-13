@@ -31,5 +31,6 @@
         <module>chunking-embedding-service</module>
         <module>permission-sync-service</module>
         <module>retrieval-service</module>
+        <module>audit-service</module>
     </modules>
 </project>

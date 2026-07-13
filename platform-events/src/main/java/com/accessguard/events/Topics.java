@@ -27,8 +27,17 @@ public final class Topics {
      */
     public static final String PERMISSION_SYNC_DLQ = "permission.sync.dlq";
 
-    /** Produced by retrieval-service on every query. Key: principal id. Audit Service consumes in Week 5. */
+    /** Produced by retrieval-service on every query. Key: principal id. Audit Service consumes. */
     public static final String QUERY_AUDIT = "query.audit";
+
+    /**
+     * Produced by permission-sync-service's reconciliation job when the
+     * vector store's ACL metadata disagrees with Postgres. Key: document id.
+     * Audit Service consumes this into a DRIFT_DETECTED row; separately, the
+     * reconciliation job also republishes permission.changed (RECONCILED)
+     * to trigger the actual fix through the normal sync path.
+     */
+    public static final String PERMISSION_RECONCILIATION_DRIFT = "permission.reconciliation.drift";
 
     private Topics() {
     }
