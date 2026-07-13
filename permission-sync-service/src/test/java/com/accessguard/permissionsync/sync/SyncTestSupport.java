@@ -10,6 +10,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.FieldValue;
 import org.opensearch.client.opensearch._types.Refresh;
@@ -37,7 +38,7 @@ import static org.assertj.core.api.Assertions.fail;
  * same rows the real services would have written (identity + documents
  * schemas, document-chunks index) and drives the flow purely via Kafka.
  */
-abstract class SyncTestSupport {
+public abstract class SyncTestSupport {
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;
@@ -113,6 +114,26 @@ abstract class SyncTestSupport {
             bulk.operations(op -> op.index(idx -> idx.index("document-chunks").id(id).document(chunk)));
         }
         openSearchClient.bulk(bulk.build());
+    }
+
+    /**
+     * Simulates a manually-created drift: writes the ACL arrays directly,
+     * bypassing ChunkAclUpdater and the sync path entirely - the same kind of
+     * inconsistency a reconciliation job exists to catch (Kafka delivery
+     * guarantees say nothing about this scenario).
+     */
+    protected void corruptChunkAcls(UUID documentId, List<String> allowed, List<String> denied) throws Exception {
+        openSearchClient.updateByQuery(u -> u
+                .index("document-chunks")
+                .query(q -> q.term(t -> t.field("document_id").value(FieldValue.of(documentId.toString()))))
+                .script(s -> s.inline(i -> i
+                        .lang("painless")
+                        .source("ctx._source.allowed_principal_ids = params.allowed;"
+                                + " ctx._source.denied_principal_ids = params.denied")
+                        .params(Map.of(
+                                "allowed", JsonData.of(allowed),
+                                "denied", JsonData.of(denied)))))
+                .refresh(true));
     }
 
     protected PermissionChangedEvent publishChange(UUID documentId, UUID tenantId, UUID principalId,

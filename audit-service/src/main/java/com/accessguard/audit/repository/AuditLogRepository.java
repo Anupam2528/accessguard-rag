@@ -9,6 +9,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -23,6 +24,19 @@ public interface AuditLogRepository extends Repository<AuditLogEntry, UUID> {
 
     Page<AuditLogEntry> findByTenantIdAndEventTypeAndPrincipalIdOrderByCreatedAtDesc(
             UUID tenantId, AuditEventType eventType, UUID principalId, Pageable pageable);
+
+    /** Backs the DLQ replay listing endpoint - every recorded sync failure for a tenant, newest first. */
+    Page<AuditLogEntry> findByTenantIdAndEventTypeOrderByCreatedAtDesc(
+            UUID tenantId, AuditEventType eventType, Pageable pageable);
+
+    /**
+     * Tenant- and event-type-scoped lookup for a single row, used by DLQ
+     * replay: scoping by tenantId prevents a caller from replaying another
+     * tenant's failure by guessing an id, and scoping by eventType rejects
+     * attempts to "replay" a row that was never a SYNC_FAILURE in the first
+     * place (e.g. a QUERY row, whose payload isn't a PermissionSyncFailedEvent).
+     */
+    Optional<AuditLogEntry> findByIdAndTenantIdAndEventType(UUID id, UUID tenantId, AuditEventType eventType);
 
     /**
      * document_id has no dedicated column (schema matches the plan doc's

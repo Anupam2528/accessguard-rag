@@ -1,9 +1,16 @@
 package com.accessguard.retrieval.query;
 
+import com.accessguard.events.QueryAuditEvent;
+import com.accessguard.events.Topics;
 import com.accessguard.retrieval.StubEmbeddingModel;
 import com.accessguard.retrieval.TestTokens;
 import com.accessguard.retrieval.TestcontainersConfiguration;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.ConsumerRecords;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.Refresh;
@@ -19,14 +26,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.kafka.support.serializer.JsonDeserializer;
+import org.testcontainers.kafka.KafkaContainer;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
 
 /**
  * The credibility tests: ACL enforcement asserted on the actual retrieved
@@ -46,6 +60,11 @@ class RetrievalQueryIntegrationTest {
 
     @Autowired
     private OpenSearchClient openSearchClient;
+
+    // The container bean, not the spring.kafka.bootstrap-servers property:
+    // @ServiceConnection wires the app without setting that property.
+    @Autowired
+    private KafkaContainer kafkaContainer;
 
     @Value("${accessguard.auth.secret}")
     private String secret;
@@ -111,13 +130,35 @@ class RetrievalQueryIntegrationTest {
         UUID doc = UUID.randomUUID();
         seedChunks(doc, tenantId, "Revocable Doc", 2, List.of(alice), List.of());
 
-        assertThat(retrievedDocumentIds(query(tenantId, alice, "revocable"))).containsOnly(doc);
+        try (Consumer<String, QueryAuditEvent> auditConsumer =
+                     newConsumer(QueryAuditEvent.class, Topics.QUERY_AUDIT)) {
 
-        // What the Permission Sync Service does on revoke (tested end-to-end
-        // in its own suite): rewrite the chunk ACLs.
-        rewriteChunkAcls(doc, List.of(UUID.randomUUID()), List.of());
+            assertThat(retrievedDocumentIds(query(tenantId, alice, "revocable"))).containsOnly(doc);
 
-        assertThat(retrievedDocumentIds(query(tenantId, alice, "revocable"))).isEmpty();
+            // The audit trail is the record a security review points to -
+            // assert it, not just the API response, actually reflects access
+            // as it was before the revoke.
+            QueryAuditEvent beforeRevoke = awaitEvent(auditConsumer,
+                    e -> alice.equals(e.principalId()) && e.retrievedDocumentIds().contains(doc),
+                    Duration.ofSeconds(30));
+            assertThat(beforeRevoke.tenantId()).isEqualTo(tenantId);
+            assertThat(beforeRevoke.resolvedPrincipalSet()).contains(alice);
+            assertThat(beforeRevoke.answered()).isTrue();
+
+            // What the Permission Sync Service does on revoke (tested end-to-end
+            // in its own suite): rewrite the chunk ACLs.
+            rewriteChunkAcls(doc, List.of(UUID.randomUUID()), List.of());
+
+            assertThat(retrievedDocumentIds(query(tenantId, alice, "revocable"))).isEmpty();
+
+            // Same proof, post-revoke: the durable audit record - not just
+            // this one HTTP response - shows the document is gone and the
+            // query went unanswered, immediately, with no re-sync or new token.
+            QueryAuditEvent afterRevoke = awaitEvent(auditConsumer,
+                    e -> alice.equals(e.principalId()) && !e.answered(),
+                    Duration.ofSeconds(30));
+            assertThat(afterRevoke.retrievedDocumentIds()).isEmpty();
+        }
     }
 
     @Test
@@ -261,5 +302,29 @@ class RetrievalQueryIntegrationTest {
         jdbcTemplate.update(
                 "DELETE FROM identity.group_memberships WHERE group_id = ? AND member_id = ?",
                 groupId, memberId);
+    }
+
+    private <T> Consumer<String, T> newConsumer(Class<T> eventType, String topic) {
+        Map<String, Object> props = new HashMap<>();
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaContainer.getBootstrapServers());
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, "test-" + UUID.randomUUID());
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        Consumer<String, T> consumer = new DefaultKafkaConsumerFactory<>(
+                props, new StringDeserializer(), new JsonDeserializer<>(eventType, false)).createConsumer();
+        consumer.subscribe(List.of(topic));
+        return consumer;
+    }
+
+    private <T> T awaitEvent(Consumer<String, T> consumer, Predicate<T> matcher, Duration timeout) {
+        Instant deadline = Instant.now().plus(timeout);
+        while (Instant.now().isBefore(deadline)) {
+            ConsumerRecords<String, T> records = consumer.poll(Duration.ofMillis(500));
+            for (ConsumerRecord<String, T> record : records) {
+                if (record.value() != null && matcher.test(record.value())) {
+                    return record.value();
+                }
+            }
+        }
+        return fail("No matching event within " + timeout);
     }
 }

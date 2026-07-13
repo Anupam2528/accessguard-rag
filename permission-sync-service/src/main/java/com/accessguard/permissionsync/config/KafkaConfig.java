@@ -27,6 +27,15 @@ public class KafkaConfig {
                 .build();
     }
 
+    /** Produced by the reconciliation job; consumed by Audit Service into DRIFT_DETECTED rows. */
+    @Bean
+    NewTopic permissionReconciliationDriftTopic() {
+        return TopicBuilder.name(Topics.PERMISSION_RECONCILIATION_DRIFT)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
     /**
      * No container-level retries: the sync pipeline owns its retry-then-DLQ
      * handling, so anything reaching this handler (e.g. a deserialization

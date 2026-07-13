@@ -37,6 +37,12 @@ accessguard:
     endpoint: http://localhost:9200
     # Configurable so environments (and failure-injection tests) can retarget it.
     index: document-chunks
+  reconciliation:
+    # How often the full-scan drift check runs. 15 minutes bounds how long a
+    # missed/failed sync can leave the vector store stale, without turning a
+    # full-index OpenSearch scan into routine high-frequency load. Override
+    # per environment; also runnable on demand via POST /api/reconciliation/trigger.
+    interval-ms: 900000
 
 server:
   port: 8084
