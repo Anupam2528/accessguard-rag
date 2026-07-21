@@ -109,8 +109,8 @@ instant revocation possible at all.
 
 ### 5. Zero accessible chunks means zero calls to the model — not zero answer
 
-If ACL filtering leaves nothing retrievable, the system does not call
-Claude "just in case," and it does not let the model answer from its own
+If ACL filtering leaves nothing retrievable, the system does not call the
+model "just in case," and it does not let the model answer from its own
 general knowledge. [`GroundedAnswer.noAccessibleInformation()`](retrieval-service/src/main/java/com/accessguard/retrieval/generation/GroundedAnswer.java)
 short-circuits **before** the generation call happens at all. This matters
 because a model asked "what does document X say" with zero retrieved
@@ -123,7 +123,7 @@ treated as a security control, not a UX nicety.
 
 The citation list returned alongside every answer is built directly from
 the retrieval result by application code — `citations[n-1]` always
-corresponds to the `[n]` marker the prompt instructs Claude to use. Nothing
+corresponds to the `[n]` marker the prompt instructs the model to use. Nothing
 about which documents "actually" informed the answer depends on trusting
 the model to accurately self-report what it read.
 
@@ -183,7 +183,7 @@ guarantee from "the event was delivered."
                     ┌───────────────┴────────┐        query.audit
                     │ Retrieval & Query        │─────────────────▶ Audit Service
                     │ Service (Spring AI +     │
-                    │ Bedrock Claude)          │
+                    │ Bedrock LLM)             │
                     └─────────────────────────┘
 ```
 
@@ -195,7 +195,7 @@ Six services, each owning its own data:
 | Ingestion | 8082 | Raw document upload, S3 storage, metadata |
 | Chunking & Embedding | 8083 | Text extraction, chunking, Titan embeddings, initial ACL write |
 | Permission Sync | 8084 | Keeping the vector store's ACL metadata in sync; DLQ + reconciliation |
-| Retrieval & Query | 8085 | The permission-enforced query flow; Claude generation |
+| Retrieval & Query | 8085 | The permission-enforced query flow; Bedrock generation |
 | Audit & Observability | 8086 | The immutable trail; DLQ replay tooling |
 
 Kafka topics connect them, each partitioned/keyed so related events process
@@ -208,15 +208,36 @@ denormalized ACL metadata for fast pre-filtered retrieval.
 
 ## Setup
 
+> ### ⚠️ Every credential in this repository is a local development placeholder
+>
+> This repo intentionally contains hardcoded credentials so the stack runs
+> with `docker compose up` and no setup steps. **None of them are real, and
+> none of them protect anything.** Specifically:
+>
+> | Where | What | Note |
+> |---|---|---|
+> | `identity-service` / `retrieval-service` `application.yml` | `accessguard.auth.secret` — the HS256 JWT signing key | Shared between the issuer and the resource server. Identical in both files by design. |
+> | `docker-compose.yml` | Postgres user/password (`accessguard` / `accessguard`) | Local container only, never exposed beyond localhost. |
+> | `docker-compose.yml` | OpenSearch with the security plugin disabled | Local container only. |
+>
+> A real deployment replaces all of these: the JWT secret is swapped for a
+> real IdP's JWKS endpoint (see **Limitations** — this is a config change,
+> not a code change), and database credentials come from a secrets manager.
+> Nothing here should be reused anywhere that matters.
+>
+> The one credential that *is* real is your **AWS access** — that resolves
+> from the standard AWS credential chain (environment variables, `~/.aws`,
+> or an instance role) and is never stored in this repository.
+
 ### Prerequisites
 
 - Docker Desktop
 - Java 21 (no local Maven install needed — this repo uses the Maven Wrapper)
-- AWS credentials with Bedrock access to Titan Embeddings v2 and Claude
-  Sonnet 5, in whichever region you configure (see each service's
+- AWS credentials with Bedrock access to Titan Embeddings v2 and a chat
+  model, in whichever region you configure (see each service's
   `application.yml`) — needed for embedding and generation to actually
   complete; everything else in the system works without it (see
-  **Limitations** below for the current status)
+  **Limitations** below for the current model situation)
 
 ### Bring up the local stack
 
