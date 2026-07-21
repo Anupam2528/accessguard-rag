@@ -20,12 +20,13 @@ creating, and documents by title, so re-running this script does not create
 duplicates. Group memberships and permission grants are idempotent by design
 in the underlying API (PUT upsert / no-op-on-existing) regardless.
 
-Document embedding will stay pending (chunking-embedding-service publishes
-FAILED, not EMBEDDED) until Bedrock Titan Embeddings v2 quota is unlocked on
-this account - that is a pre-existing, already-tracked constraint, not
-something this script works around. The tenant/principal/group/permission
-data and the document upload/metadata are fully real and usable today
-regardless.
+Documents are embedded for real via Bedrock Titan Embeddings v2 as they are
+uploaded, reaching EMBEDDED status within a few seconds each.
+
+Note on re-seeding: documents are matched by title, so an existing document
+is skipped - including one stuck in FAILED. Embedding failures are terminal
+(there is no auto-retry), so to genuinely re-embed, delete the document rows
+and their permission rows first, then re-run this script.
 
 .PARAMETER IdentityBaseUrl
 Base URL of identity-service. Default http://localhost:8081.
@@ -433,4 +434,4 @@ $d = Get-OrCreate-Document $initech $kyle "On-call Rotation Schedule" $Content["
 Grant-Permission $initech $d $initechDevOps "READ"
 
 Write-Host "`nDone: $script:created entities created, $script:reused already existed (re-run is safe)." -ForegroundColor Cyan
-Write-Host "Documents will stay in CHUNKING/FAILED status until Bedrock Titan Embeddings v2 quota is unlocked - the tenant/principal/permission data above is fully real and usable now regardless." -ForegroundColor Yellow
+Write-Host "Newly uploaded documents embed asynchronously via Bedrock Titan; they reach EMBEDDED within a few seconds. Re-run this script to see updated statuses." -ForegroundColor Yellow

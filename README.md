@@ -352,13 +352,18 @@ about deliberately, not one with hidden gaps.
 - **No frontend.** Every interaction in this README and in DEMO.md is a
   direct API call. A minimal UI is a deliberately separate, later piece of
   work, not part of this phase.
-- **Live Bedrock calls are currently blocked by an AWS account-level quota,
-  not a code issue.** Both Titan Embeddings v2 and Claude Sonnet 5 are
-  authorized for this account but sit at a zero on-demand quota pending an
-  AWS support ticket. Every code path that depends on Bedrock is built and
-  tested against stub models exercising the exact same ACL-enforcement
-  logic end to end; the moment the quota clears, the same code runs against
-  the real models with no changes.
+- **Generation currently runs on Amazon Nova Lite, not Claude Sonnet 5.**
+  Claude Sonnet 5 is the one Claude model on Bedrock gated behind an
+  "elevated review" (it is only offered via *global cross-region* inference,
+  which AWS routes through a slower approval process involving an Account
+  Manager/TAM) — that request is still pending. Nova Lite had non-zero
+  on-demand quota immediately, so it is the configured model today.
+  Switching back is a **one-line config change**
+  (`accessguard.generation.model` in `retrieval-service`'s
+  `application.yml`) with no code change at all: Spring AI's
+  `BedrockProxyChatModel` speaks the provider-agnostic Converse API, so
+  nothing in this codebase depends on which model answers. Titan Embeddings
+  v2 (retrieval) is fully unblocked and running live.
 
 ---
 

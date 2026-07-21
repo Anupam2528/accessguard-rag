@@ -22,12 +22,11 @@ demo script problem.
    (Alice, Bob, Carol, Dave, the engineering-team group, and the "Q3
    Architecture Roadmap" / "Employee Handbook" documents) exactly as the
    seed script creates them.
-4. **This demo calls Claude and Titan for real.** If any query step below
-   returns a Bedrock throttling/quota error instead of an answer, that is
-   the pre-existing AWS quota block described in README.md's Known
-   Limitations, not a problem with this script. Everything up through
-   retrieval (steps 1–7) only needs Titan; generation (the `answer` field)
-   additionally needs Claude.
+4. **This demo calls Bedrock for real** — Titan Embeddings v2 for retrieval
+   and Amazon Nova Lite for generation (see README.md's Known Limitations
+   for why Nova Lite rather than Claude Sonnet 5). Both are verified working;
+   if a step returns a throttling error, it is a transient rate limit, not a
+   configuration problem — wait a moment and retry.
 
 Run this once at the top of your session — every step below depends on it:
 
