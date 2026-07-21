@@ -398,3 +398,14 @@ this whole project is about — is always exercised for real. Tests intentionall
 assert on *retrieved chunks and citations*, never on the model's free-text
 answer, for the same reason: an assertion on generated prose is fragile and
 proves nothing about permission enforcement.
+
+---
+
+## License
+
+[MIT](LICENSE) — free to use, modify, and distribute, with attribution and
+no warranty.
+
+Note the security caveat above: the credentials committed here are local
+development placeholders, not a working security configuration. Read the
+**Known limitations** section before adapting any of this for real use.
